@@ -1,0 +1,58 @@
+flowchart TD
+    %% Ingest
+    A[Alert or Case Ingested] --> B[AGENT_Triage_Classification]
+
+    %% Triage Routing
+    B -->|Alert| C[AGENT_Investigator_Context]
+    B -->|Signal| C
+    B -->|Telemetry| T[AGENT_Telemetry_Handling]
+    B -->|Audit| U[AGENT_Audit_Handling]
+
+    %% Investigator Context - Internal Phases
+    C --> C0[Baseline Context Enrichment<br/>Entity History · Detection Metadata · Initial Timeline]
+
+    C0 --> C1[Reasoning Pass 1<br/>Initial Hypotheses · Preliminary Verdict · Confidence Level · Evidence Quality]
+
+    C1 --> D{Evidence Gaps Identified?}
+
+    D -->|No| C5[Finalize Investigation Outcome]
+
+    D -->|Yes| C2[Targeted Deep Enrichment<br/>Identity · Asset · Expanded Timeline<br/>Threat Intelligence · IOC Correlation]
+
+    C2 --> C3[Reasoning Pass 2<br/>Evidence Reconciliation<br/>Updated Verdict · Updated Confidence]
+
+    C3 --> C5
+
+    %% Investigator Routing
+    C5 -->|Confirmed Threat| R0[AGENT_Response_Advisor]
+    C5 -->|Likely Benign| T
+    C5 -->|False Positive| T
+    C5 -->|Inconclusive| H[Human Review or Escalation]
+
+    %% Response Advisor - Internal Phases
+    R0 --> R1[Enumerate Response Options]
+
+    R1 --> R2{Containment Appropriate?}
+
+    R2 -->|No| R4[Recommend Non-Containment Actions]
+
+    R2 -->|Yes| R3{Human Approval Required?}
+
+    R3 -->|Yes| H
+    R3 -->|No| R4
+
+    %% Telemetry Handling
+    T --> F[AGENT_Disposition_Validator]
+
+    %% Audit Handling
+    U -->|Expected or Documented| F
+    U -->|Unclear or Anomalous| C
+
+    %% Response to Disposition
+    R4 --> F
+
+    %% Final Disposition
+    F --> Z[Finalize Case Outcome<br/>Close · Suppress · Monitor · Escalate<br/>Sync to Systems of Record]
+
+    %% Containment Execution (Post-Validation)
+    Z -->|Approved Containment| X[Containment or Remediation Playbooks]
